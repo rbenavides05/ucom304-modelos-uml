@@ -1,0 +1,89 @@
+@startuml clases_tutorias_v2
+!pragma layout smetana
+!include ../comun/estilo.iuml
+title Sistema de Gestión de Tutorías Académicas – Diagrama de clases (v2, tras la revisión de la Actividad 2)
+hide empty members
+
+abstract class Usuario {
+  - id : String
+  - nombre : String
+  - correo : String
+  + obtenerContacto() : String
+}
+
+class Estudiante {
+  - matricula : String
+  - carrera : String
+  + consultarReservas() : List<Reserva>
+  + tieneReservaActivaEn(fecha, hora) : Boolean
+}
+
+class Docente {
+  - departamento : String
+  - asignaturas : List<String>
+  + registrarDisponibilidad(fecha, inicio, fin) : Disponibilidad
+  + consultarDisponibilidad(desde, hasta) : List<Disponibilidad>
+  + consultarAgenda(fecha) : List<Reserva>
+}
+
+class Disponibilidad {
+  - id : String
+  - fecha : Date
+  - horaInicio : Time
+  - horaFin : Time
+  - estado : EstadoFranja
+  + estaLibre() : Boolean
+  + ocupar()
+  + liberar()
+}
+
+class Reserva {
+  - id : String
+  - tema : String
+  - fechaCreacion : DateTime
+  - estado : EstadoReserva
+  - motivoCancelacion : String [0..1]
+  + estaActiva() : Boolean
+  + cancelar(motivo : String)
+}
+
+class Notificacion {
+  - id : String
+  - tipo : TipoNotificacion
+  - mensaje : String
+  - fechaEnvio : DateTime
+  + enviar()
+}
+
+enum EstadoFranja {
+  LIBRE
+  RESERVADA
+}
+enum EstadoReserva {
+  ACTIVA
+  CANCELADA
+  FINALIZADA
+}
+enum TipoNotificacion {
+  CONFIRMACION
+  CANCELACION
+}
+
+Usuario <|-down- Estudiante
+Usuario <|-down- Docente
+Docente "1" *-down- "0..*" Disponibilidad : registra >
+Estudiante "1" -down- "0..*" Reserva : realiza >
+Reserva "0..*" -right- "1" Disponibilidad : < se reserva en
+note on link
+  RF03: máx. UNA Reserva ACTIVA
+  por Disponibilidad; las canceladas
+  se conservan (historial)
+end note
+Reserva "1" -down- "1..*" Notificacion : genera >
+Notificacion "0..*" -up-> "1" Usuario : destinatario
+
+
+EstadoFranja -[hidden]down- EstadoReserva
+EstadoReserva -[hidden]down- TipoNotificacion
+Docente -[hidden]right- EstadoFranja
+@enduml

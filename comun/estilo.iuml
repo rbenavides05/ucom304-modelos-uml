@@ -1,0 +1,30 @@
+skinparam dpi 170
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #333333
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #7A1F2B
+  HeaderBackgroundColor #F6E9EB
+  FontStyle bold
+}
+skinparam enum {
+  BackgroundColor #FAFAFA
+  BorderColor #8E8E8A
+}
+skinparam note {
+  BackgroundColor #FFF8DC
+  BorderColor #B8A04A
+}
+skinparam sequence {
+  LifeLineBorderColor #7A1F2B
+  ParticipantBorderColor #7A1F2B
+  ParticipantBackgroundColor #F6E9EB
+  ActorBorderColor #7A1F2B
+  ActorBackgroundColor #F6E9EB
+  GroupBorderColor #8E8E8A
+  GroupBackgroundColor #FAFAFA
+}

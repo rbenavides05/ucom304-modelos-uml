@@ -1,0 +1,50 @@
+@startuml secuencia_CU03_reservar_tutoria
+!include ../comun/estilo.iuml
+title CU03 Reservar tutoría – Diagrama de secuencia
+autonumber "<b>0."
+hide footbox
+skinparam maxMessageSize 130
+
+actor "Estudiante" as A
+boundary ":PantallaReserva" as UI
+control ":ControladorReservas" as C
+entity "d : Docente" as D
+entity "e : Estudiante" as E
+entity "f : Disponibilidad" as F
+entity "r : Reserva" as R
+control ":ServicioNotificaciones" as S
+entity "n : Notificacion" as N
+
+A -> UI : seleccionarDocente(idDocente)
+UI -> C : consultarDisponibilidad(idDocente)
+C -> D : consultarDisponibilidad(desde, hasta)
+D --> C : franjas libres
+C --> UI : franjas libres
+UI --> A : muestra franjas disponibles
+A -> UI : elegirFranja(idFranja, tema)
+A -> UI : confirmarReserva()
+UI -> C : reservar(idEstudiante, idFranja, tema)
+C -> F : estaLibre()
+F --> C : libre : Boolean
+C -> E : tieneReservaActivaEn(fecha, horaInicio)
+E --> C : choque : Boolean
+
+alt franja libre y sin choque de horario
+  C -> R ** : <<create>> Reserva(e, f, tema)
+  note over R : estado = ACTIVA
+  C -> F : ocupar()
+  C -> S : notificarConfirmacion(r)
+  loop para cada destinatario (estudiante y docente)
+    S -> N ** : <<create>> Notificacion(CONFIRMACION, destinatario)
+    S -> N : enviar()
+  end
+  C --> UI : reserva confirmada (r)
+  UI --> A : muestra comprobante de la reserva
+else franja ocupada
+  C --> UI : error "Horario no disponible"
+  UI --> A : vuelve a mostrar franjas libres
+else el estudiante ya tiene una reserva a esa hora
+  C --> UI : error "Ya tienes una tutoría en ese horario"
+  UI --> A : mensaje y no se crea la reserva
+end
+@enduml

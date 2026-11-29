@@ -1,0 +1,140 @@
+@startuml clases_facturacion
+!pragma layout smetana
+!include ../comun/estilo.iuml
+title Sistema de Facturación (Equipo 7) – Diagrama de clases del proceso de venta y emisión
+hide empty members
+
+class Cliente {
+  - tipoIdentificacion : String
+  - identificacion : String
+  - nombre : String
+  - correo : String
+  - direccion : String
+  + {static} buscarPorIdentificacion(id) : Cliente
+  + esIdentificacionValida() : Boolean
+}
+
+class Factura {
+  - numero : String
+  - fechaEmision : DateTime
+  - subtotal0 : Decimal
+  - subtotalGravado : Decimal
+  - totalDescuento : Decimal
+  - iva : Decimal
+  - total : Decimal
+  - estado : EstadoFactura
+  + agregarLinea(p : Producto, cantidad : Integer)
+  + recalcularTotales()
+  + registrarPago(forma : FormaPago, monto : Decimal)
+  + totalPagado() : Decimal
+  + confirmar()
+  + actualizarEstado(e : EstadoFactura)
+}
+
+class LineaFactura {
+  - cantidad : Integer
+  - precioUnitario : Decimal
+  - porcentajeIVA : Decimal
+  - porcentajeDescuento : Decimal
+  + subtotal() : Decimal
+  + aplicarDescuento(porcentaje : Decimal)
+}
+
+class Producto {
+  - codigo : String
+  - descripcion : String
+  - precioVigente : Decimal [0..1]
+  - activo : Boolean
+  + {static} buscarPorCodigo(codigo) : Producto
+  + tienePrecioVigente() : Boolean
+}
+
+class TarifaIVA {
+  - codigo : String
+  - porcentaje : Decimal
+  - vigenteDesde : Date
+  + calcularImpuesto(base : Decimal) : Decimal
+}
+
+class Pago {
+  - formaPago : FormaPago
+  - monto : Decimal
+  - referencia : String [0..1]
+}
+
+class ComprobanteElectronico {
+  - claveAcceso : String
+  - estado : EstadoComprobante
+  - numeroAutorizacion : String [0..1]
+  - fechaAutorizacion : DateTime [0..1]
+  - motivoRechazo : String [0..1]
+  + registrarAutorizacion(numero, fecha)
+  + registrarRechazo(motivo)
+  + marcarPendiente()
+}
+
+class Usuario {
+  - usuario : String
+  - nombre : String
+  - claveHash : String
+  + validarCredenciales(clave) : Boolean
+  + dentroDeSuLimite(porcentaje) : Boolean
+}
+
+class Rol {
+  - nombre : String
+  - limiteDescuento : Decimal
+}
+
+class RegistroBitacora {
+  - fechaHora : DateTime
+  - tipo : TipoEvento
+  - porcentaje : Decimal [0..1]
+  - motivo : String [0..1]
+}
+
+enum EstadoFactura {
+  BORRADOR
+  AUTORIZADA
+  RECHAZADA
+  PENDIENTE_ENVIO
+  ANULADA
+}
+enum EstadoComprobante {
+  PENDIENTE
+  AUTORIZADO
+  RECHAZADO
+}
+enum FormaPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+}
+enum TipoEvento {
+  DESCUENTO
+  DESCUENTO_AUTORIZADO
+  DESCUENTO_RECHAZADO
+  ANULACION
+}
+
+Factura "0..*" -left-> "1" Cliente : se emite a
+Factura "1" *-down- "0..*" LineaFactura : contiene
+LineaFactura "0..*" -down-> "1" Producto : refiere a
+Producto "0..*" -right-> "1" TarifaIVA : grava con
+Factura "1" *-right- "0..*" Pago : se paga con
+Factura "1" *-up- "0..1" ComprobanteElectronico : se representa en
+Factura "0..*" -right-> "1" Usuario : emitida por
+Usuario "0..*" -down-> "1" Rol : tiene
+RegistroBitacora "0..*" -up-> "1" Factura : sobre
+RegistroBitacora "0..*" --> "1" Usuario : aplicó
+RegistroBitacora "0..*" --> "0..1" Usuario : autorizó
+
+note top of Factura
+  confirmar() exige: al menos 1 línea
+  y suma de Pago.monto = total (RF05)
+end note
+
+EstadoFactura -[hidden]down- EstadoComprobante
+EstadoComprobante -[hidden]down- FormaPago
+FormaPago -[hidden]down- TipoEvento
+@enduml

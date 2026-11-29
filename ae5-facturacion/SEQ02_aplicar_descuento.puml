@@ -1,0 +1,46 @@
+@startuml SEQ02_aplicar_descuento
+!include ../comun/estilo.iuml
+title SEQ02 – CU02 Aplicar descuento con autorización del supervisor
+autonumber "<b>0."
+hide footbox
+skinparam maxMessageSize 140
+
+actor "Vendedor" as V
+actor "Supervisor" as SU
+boundary ":PantallaFacturacion" as UI
+control ":ControladorFacturacion" as C
+entity "v : Usuario" as UV
+entity "s : Usuario" as US
+entity "l : LineaFactura" as L
+entity "f : Factura" as F
+entity "RegistroBitacora" as B
+
+V -> UI : aplicarDescuento(linea, porcentaje)
+UI -> C : aplicarDescuento(linea, porcentaje)
+C -> UV : dentroDeSuLimite(porcentaje)
+note right of UV : compara con rol.limiteDescuento\n(configurable, RNF07)
+UV --> C : enLimite : Boolean
+
+alt porcentaje dentro del límite del vendedor
+  C -> L : aplicarDescuento(porcentaje)
+  C -> F : recalcularTotales()
+  C -> B : <<create>> RegistroBitacora(DESCUENTO, v, f, porcentaje)
+  C --> UI : totales actualizados
+else porcentaje mayor al límite del vendedor
+  C --> UI : solicitarAutorizacion()
+  UI --> SU : pide credenciales del supervisor
+  SU -> UI : ingresarCredenciales(usuario, clave)
+  UI -> C : autorizarDescuento(usuario, clave)
+  C -> US : validarCredenciales(clave)
+  C -> US : dentroDeSuLimite(porcentaje)
+  alt credenciales válidas y porcentaje dentro del límite del supervisor
+    C -> L : aplicarDescuento(porcentaje)
+    C -> F : recalcularTotales()
+    C -> B : <<create>> RegistroBitacora(DESCUENTO_AUTORIZADO, v, s, f, porcentaje)
+    C --> UI : descuento aplicado y autorizado
+  else credenciales incorrectas, límite superado o el supervisor rechaza
+    C -> B : <<create>> RegistroBitacora(DESCUENTO_RECHAZADO, v, s, f, porcentaje)
+    C --> UI : "Descuento no aplicado"
+  end
+end
+@enduml

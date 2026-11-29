@@ -1,0 +1,72 @@
+@startuml SEQ01_emitir_factura
+!include ../comun/estilo.iuml
+title SEQ01 – CU01 Emitir factura (escenario principal con alternativos)
+autonumber "<b>0."
+hide footbox
+skinparam maxMessageSize 140
+
+actor "Vendedor" as V
+boundary ":PantallaFacturacion" as UI
+control ":ControladorFacturacion" as C
+entity "c : Cliente" as CL
+entity "p : Producto" as P
+entity "f : Factura" as F
+entity "l : LineaFactura" as L
+entity "cp : ComprobanteElectronico" as CP
+boundary ":ServicioSRI" as S
+
+V -> UI : buscarCliente(identificacion)
+UI -> C : buscarCliente(identificacion)
+C -> CL : buscarPorIdentificacion(identificacion)
+CL --> C : cliente
+C -> F ** : <<create>> Factura(cliente, vendedor)
+
+loop por cada producto de la venta
+  V -> UI : agregarProducto(codigo, cantidad)
+  UI -> C : agregarProducto(codigo, cantidad)
+  C -> P : buscarPorCodigo(codigo)
+  C -> P : tienePrecioVigente()
+  alt producto con precio vigente
+    C -> F : agregarLinea(p, cantidad)
+    F -> L ** : <<create>> LineaFactura(p, cantidad)
+    note right of L : copia precio y % IVA\nvigentes (D03)
+    F -> F : recalcularTotales()
+    C --> UI : totales actualizados
+  else sin precio vigente
+    C --> UI : error "Producto sin precio vigente"
+  end
+end
+
+loop hasta cubrir el total
+  V -> UI : registrarPago(forma, monto)
+  UI -> C : registrarPago(forma, monto)
+  C -> F : registrarPago(forma, monto)
+end
+
+V -> UI : confirmarVenta()
+UI -> C : confirmarVenta()
+C -> F : confirmar()
+alt totalPagado() = total
+  F -> CP ** : <<create>> ComprobanteElectronico(f)
+  note right of CP : genera la clave de acceso
+  C -> S : enviar(cp)
+  alt el SRI autoriza
+    S --> C : AUTORIZADO(numero, fecha)
+    C -> CP : registrarAutorizacion(numero, fecha)
+    C -> F : actualizarEstado(AUTORIZADA)
+  else el SRI rechaza
+    S --> C : RECHAZADO(motivo)
+    C -> CP : registrarRechazo(motivo)
+    C -> F : actualizarEstado(RECHAZADA)
+    note right of C : se notifica a contabilidad (HU05-C3)
+  else el SRI no responde
+    C -> CP : marcarPendiente()
+    C -> F : actualizarEstado(PENDIENTE_ENVIO)
+    note right of C : reintento automático cada 15 min (RNF06)
+  end
+  C --> UI : mostrarFactura(f)
+else los pagos no cuadran con el total
+  F --> C : error "La suma de pagos no es igual al total"
+  C --> UI : mostrarError
+end
+@enduml
